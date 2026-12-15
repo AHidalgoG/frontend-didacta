@@ -1,0 +1,24 @@
+{
+  "name": "margen-docente",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/static.mjs && npm run bundle -- --servedir=dist --serve=127.0.0.1:5173",
+    "build": "tsc --noEmit && npm run bundle -- --minify && node scripts/static.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "bundle": "esbuild src/main.tsx --bundle --format=esm --target=es2022 --external:/fonts/* --outdir=dist/assets --entry-names=app",
+    "test": "esbuild tests/cuaderno.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/margen/cuaderno.test.mjs && node node_modules/.cache/margen/cuaderno.test.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "lucide-react": "0.468.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "esbuild": "0.21.5",
+    "typescript": "6.0.3",
+    "vite": "5.4.21"
+  }
+}
