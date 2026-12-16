@@ -1,5 +1,7 @@
 # Especificaciones del frontend — Asistente docente
 
+> Especificación de la fase de diseño y demostración del frontend. La integración posterior sustituyó las simulaciones por la API local. El [README](README.md) describe el comportamiento vigente. Las secciones siguientes conservan los requisitos originales de interacción, diseño y ejecución local.
+
 ## 1. Contexto y propósito
 
 Desarrollar el frontend de un asistente de inteligencia artificial orientado a apoyar la labor docente en educación básica y media en Chile, especialmente en establecimientos con conectividad limitada. El sistema permitirá generar material pedagógico y consultar información curricular. Forma parte de un trabajo de título sobre una arquitectura Local-First con modelos de lenguaje locales, RAG y adaptación mediante QLoRA.

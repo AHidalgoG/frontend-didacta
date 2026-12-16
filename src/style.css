@@ -745,7 +745,7 @@ textarea::placeholder,input::placeholder {
   max-width: min(90%,65ch);
 }
 
-.request strong,.demo-label {
+.request strong,.material-label {
   font-size: 13px;
   color: var(--blue);
   font-weight: 650;
@@ -768,13 +768,13 @@ textarea::placeholder,input::placeholder {
   overflow-wrap: anywhere;
 }
 
-.demo-label {
+.material-label {
   display: inline-flex;
   gap: 6px;
   align-items: center;
 }
 
-.demo-label svg {
+.material-label svg {
   width: 15px;
 }
 
@@ -794,13 +794,17 @@ textarea::placeholder,input::placeholder {
   line-height: 1.55;
 }
 
-.sheet ul {
+.sheet ul,.sheet ol {
   padding-left: 22px;
   margin: 6px 0;
 }
 
 .sheet li+li {
   margin-top: 5px;
+}
+
+.sheet pre {
+  white-space: pre-wrap;
 }
 
 .table-scroll {

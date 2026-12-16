@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, BookmarkPlus, Check, Copy, Download, FileText, X } from 'lucide-react'
 import type { Material } from '../model'
 import { download, plainText } from '../services/export'
+import { inlineParts } from '../services/material'
 
 export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -46,25 +47,35 @@ export function Empty({ title, children }: { title: string; children: ReactNode 
     <p>{children}</p>
     </div>
 }
+function Inline({ text }: { text: string }) {
+  return <>{inlineParts(text).map((part, index) => index % 2 === 0 ? part :
+    part.startsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> :
+    part.startsWith('*') ? <em key={index}>{part.slice(1, -1)}</em> : <code key={index}>{part.slice(1, -1)}</code>)}</>
+}
+
 export function Sheet({ material, children }: { material: Material; children?: ReactNode }) {
   return <article className="sheet">
-    <span className="demo-label"><FileText size={15} /> Respuesta simulada</span>
-    <h2>{material.title}</h2>
+    <span className="material-label"><FileText size={15} /> Material de Didacta</span>
+    <h2><Inline text={material.title} /></h2>
     {material.blocks.map((b, i) => {
-      if (b.type === 'text') return <p key={i}>{b.value}</p>
+      if (b.type === 'text') return <p key={i}><Inline text={b.value} /></p>
+      if (b.type === 'heading') return <h3 key={i}><Inline text={b.value} /></h3>
+      if (b.type === 'code') return <pre key={i}><code>{b.value}</code></pre>
       if (b.type === 'source') return <aside className="source" key={i}>
-        <strong>Fuente de demostración</strong>
+        <strong>Fuente curricular recuperada</strong>
         <span>{b.document}. {b.fragment}</span>
+        <details><summary>Ver pasaje</summary><p>{b.excerpt}</p></details>
         </aside>
-      return <section key={i}>
-        <h3>{b.title}</h3>
-        {b.type === 'list' ? <ul>{b.items.map((v, k) => <li key={k}>{v}</li>)}</ul> : <div className="table-scroll" tabIndex={0} role="region" aria-label={b.title}>
+      if (b.type === 'list') {
+        const List = b.ordered ? 'ol' : 'ul'
+        return <List key={i}>{b.items.map((v, k) => <li key={k}><Inline text={v} /></li>)}</List>
+      }
+      return <div key={i} className="table-scroll" tabIndex={0} role="region" aria-label={b.title}>
           <table>
-            <thead><tr>{b.headers.map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead>
-            <tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
+            <thead><tr>{b.headers.map((x, k) => <th scope="col" key={k}><Inline text={x} /></th>)}</tr></thead>
+            <tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((v, j) => <td key={j}><Inline text={v} /></td>)}</tr>)}</tbody>
             </table>
-          </div>}
-        </section>
+          </div>
     })}
     {children}
     </article>

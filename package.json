@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/static.mjs && npm run bundle -- --servedir=dist --serve=127.0.0.1:5173",
-    "build": "tsc --noEmit && npm run bundle -- --minify && node scripts/static.mjs",
-    "preview": "vite preview --host 127.0.0.1",
-    "bundle": "esbuild src/main.tsx --bundle --format=esm --target=es2022 --external:/fonts/* --outdir=dist/assets --entry-names=app",
-    "test": "esbuild tests/cuaderno.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/margen/cuaderno.test.mjs && node node_modules/.cache/margen/cuaderno.test.mjs"
+    "dev": "node scripts/static.mjs --dev && npm run bundle -- --outdir=.vite/dev/assets --servedir=.vite/dev --serve=127.0.0.1:5173",
+    "build": "tsc --noEmit && npm run bundle -- --outdir=dist/assets --minify && node scripts/static.mjs",
+    "preview": "node scripts/preview.mjs",
+    "bundle": "esbuild src/main.tsx --bundle --format=esm --target=es2022 --external:/fonts/* --entry-names=app",
+    "test": "esbuild tests/cuaderno.test.ts tests/integracion.test.ts --bundle --platform=node --format=esm --outdir=node_modules/.cache/margen --out-extension:.js=.mjs && node node_modules/.cache/margen/cuaderno.test.mjs && node node_modules/.cache/margen/integracion.test.mjs"
   },
   "dependencies": {
     "react": "18.3.1",

@@ -1,75 +1,71 @@
 # Didacta · Tu asistente de preparación docente
 
-Cuaderno de preparación de clases para docentes de educación básica y media en Chile. Permite consultar, revisar respuestas por etapas, guardar materiales y recuperarlos en el mismo navegador. La demostración incluye dos conversaciones de ejemplo y tres documentos curriculares ficticios.
+Didacta permite preparar clases, crear guías y evaluaciones, y consultar documentos curriculares de educación básica y media en Chile. El cuaderno se ejecuta en el equipo con React, FastAPI, Ollama, SQLite, E5 y FAISS.
 
-## Ejecutar en este equipo
+## Instalar y abrir el cuaderno
 
-Se verificó con Node.js 24 y npm en Windows. Desde la carpeta que contiene `package.json`:
+Necesitas Node.js 24 con npm, Python 3.13 de 64 bits, Ollama y los artefactos locales indicados en el [README del backend](../backend-didacta/README.md). Mantén ambas carpetas hermanas. Prepara Ollama y el backend con las instrucciones de ese README. Desde esta carpeta, instala y compila la interfaz:
 
-```sh
-npm ci
-npm run dev
+```powershell
+npm.cmd ci
+npm.cmd run build
 ```
 
-Abre [la aplicación local](http://127.0.0.1:5173/). Mantén la terminal abierta mientras trabajas. El servidor de desarrollo recompila el código al solicitar la página. Recarga el navegador después de editar. Para detener el servidor, pulsa Ctrl+C.
+Después, desde `backend-didacta`, activa el entorno Python y ejecuta `python -m app`. Abre [el cuaderno local](http://127.0.0.1:8000/). FastAPI sirve el paquete de `frontend-didacta/dist` y la API bajo la misma dirección. Si el backend estaba iniciado antes de la primera compilación, reinícialo para que monte la interfaz.
 
-La instalación inicial necesita acceso al registro de npm o una caché que contenga las dependencias. Una vez instaladas, el desarrollo, las pruebas, la compilación y la ejecución funcionan en el equipo. El proyecto incluye las fuentes, los iconos y la ilustración. En PowerShell también puedes usar `npm.cmd` si el sistema restringe los scripts de PowerShell.
+La instalación inicial y la preparación de modelos requieren acceso a los archivos, desde Internet, caché o un medio local. Con esos archivos preparados, el cuaderno, el modelo generativo, el índice y las fuentes tipográficas funcionan sin conexión a Internet. Mantén disponible la interfaz de loopback.
 
-## Compilar y abrir la versión de producción
+### Desarrollo
 
-```sh
-npm run build
-npm run preview
+Con la API local iniciada en el puerto 8000, ejecuta `npm.cmd run dev` y abre [el servidor de desarrollo](http://127.0.0.1:5173/). Para previsualizar la compilación, ejecuta `npm.cmd run build` y `npm.cmd run preview`, y abre [la vista previa](http://127.0.0.1:4173/). Las tres direcciones usan el mismo cuaderno SQLite si apuntan a la misma API. El servidor de desarrollo y la vista previa están configurados para el puerto 8000 de la API. Para otro puerto, usa la interfaz servida directamente por FastAPI.
+
+## Usar Didacta
+
+1. En **Biblioteca curricular**, incorpora un PDF con capa de texto. Espera el estado **Disponible**. El detalle del documento muestra los errores de procesamiento y el aviso de carga identifica los archivos rechazados.
+2. En **Espacio de trabajo**, escribe una consulta o parte de una plantilla. Curso y asignatura son opcionales. Envía con el botón o con Ctrl+Enter, o Cmd+Enter en macOS.
+3. Lee la respuesta conforme se genera. **Detener** solicita la cancelación a Ollama y conserva el texto recibido. **Reintentar** vuelve a generar el último turno interrumpido. Cuando el modelo recibió pasajes curriculares, la interfaz muestra el PDF, la página física, el número de fragmento y el texto recuperado.
+4. En **Mis recursos**, abre, renombra, copia o descarga los materiales guardados. El HTML descargado se puede abrir e imprimir desde el disco. El recurso conserva su contenido y sus fuentes si se elimina la conversación o el PDF original.
+5. En **Configuración**, cambia el tema y revisa la disponibilidad del modelo y de la biblioteca. El tema se conserva junto con las conversaciones, los recursos y los documentos en el almacenamiento del backend.
+
+Didacta usa SQLite como fuente de datos del cuaderno. Los datos de la demostración anterior guardados en `localStorage` quedan en su navegador original y no se incorporan a la base real. El backend admite una sola generación o indexación pesada a la vez. Para consultar documentos escaneados, incorpora una versión con capa de texto. El formato de respuesta admite títulos, párrafos, listas, tablas, código y énfasis.
+
+## Pruebas
+
+```powershell
+npm.cmd test
+npm.cmd run build
 ```
 
-Abre [la versión compilada](http://127.0.0.1:4173/). La primera orden comprueba los tipos y genera la aplicación estática en `dist/`. La segunda la sirve con Vite, en la interfaz de red local del equipo. Si el puerto está ocupado, usa la dirección que indique la terminal. También puedes servir `dist/` en la raíz de otro servidor HTTP estático local.
+Las pruebas del cliente cubren NDJSON incremental, interrupciones del flujo, selección del intento vigente, Markdown y exportación HTML. La prueba integral optativa usa el mismo cliente HTTP que la interfaz, verifica los archivos compilados y recorre carga e indexación, Ollama, cancelación y reintento, historial, guardado, tema y exportación. Para ejecutarla, inicia una instancia de prueba en loopback con datos temporales y con Qwen3 y RAG preparados. En Windows puedes generar el PDF de prueba desde la carpeta del backend con el entorno Python del proyecto:
 
-Para retomar tu cuaderno, vuelve a la misma dirección, puerto y perfil del navegador. Desarrollo y producción usan puertos distintos y cada uno mantiene sus propios datos.
+```powershell
+python -c "from pathlib import Path; from tests.test_ollama_real import pdf_prueba; Path('.didacta-local').mkdir(exist_ok=True); Path('.didacta-local/prueba-integracion.pdf').write_bytes(pdf_prueba())"
+```
 
-## Recorrido de la demostración
+Desde la carpeta del frontend, apunta al puerto real de esa instancia y al archivo generado:
 
-1. En **Espacio de trabajo**, escribe una solicitud o elige uno de los cuatro puntos de partida. El curso y la asignatura son opcionales. Envía con el botón o con Ctrl+Enter, o Cmd+Enter en macOS.
-2. Prueba «Planifica una clase sobre fracciones equivalentes en 20 minutos». Después pide «Redúcela a 15 minutos». Puedes detener una respuesta en curso. Escribe «Simular error» para probar el reintento de forma reproducible.
-3. Guarda una versión con **Guardar en Mis recursos**. Podrás buscarla, renombrarla, copiarla o descargarla aunque elimines la conversación original. El HTML exportado conserva las listas y tablas, abre directamente desde el disco y se puede imprimir desde el navegador.
-4. En **Biblioteca curricular**, incorpora un PDF local. Su estado pasa de pendiente a procesando y luego a disponible. Un archivo con extensión PDF de cero bytes permite probar el error. Busca por nombre, filtra por estado o elimina un documento con confirmación.
-5. En **Configuración**, cambia entre los modos claro y oscuro. Recarga la página para comprobar que se conserva la preferencia.
+```powershell
+$env:DIDACTA_URL_PRUEBA = 'http://127.0.0.1:8000'
+$env:DIDACTA_PDF_PRUEBA = (Resolve-Path '../backend-didacta/.didacta-local/prueba-integracion.pdf').Path
+npm.cmd test
+```
 
-## Organización
+La prueba solicita un PDF, una conversación y un recurso propios y los elimina al terminar. Si se interrumpe la ejecución, esos registros pueden quedar en la instancia de prueba.
+
+### Verificación de esta entrega
+
+Pasó el recorrido integral con Qwen3-4B en Ollama 0.40.22, E5, FAISS y SQLite reales. El cliente HTTP recibió una respuesta de 130 deltas con cinco pasajes del PDF y verificó la cancelación, el reintento del mismo turno y la persistencia del recurso tras borrar la conversación y el documento. También se obtuvieron por HTTP los scripts, estilos, imágenes y fuentes del paquete compilado.
+
+Las conexiones de los procesos Python y las solicitudes del cliente bajo prueba se limitaron a loopback. Ollama se ejecutó con la nube desactivada y los proxies externos dirigidos a un puerto local sin servicio. El navegador integrado no estuvo disponible y Windows impidió iniciar Chromium en el entorno de ejecución. Quedó pendiente comprobar en un navegador la navegación, el renderizado visual y la descarga nativa. La prueba examinó el HTML exportado directamente.
+
+## Código y recursos
 
 | Ubicación | Responsabilidad |
 |---|---|
-| `src/App.tsx` | Navegación, actualizaciones del cuaderno y ciclo de las solicitudes. |
-| `src/components/` | Vistas de trabajo, colecciones, preferencias y controles compartidos. |
-| `src/model.ts` | Tipos de conversación, material, bloques de respuesta y documentos. |
-| `src/services/demo.ts` | Datos ficticios, generación progresiva y procesamiento simulado de documentos. |
-| `src/services/storage.ts` | Carga y persistencia local. Recuperación de respuestas interrumpidas al recargar. |
-| `src/services/export.ts` | Representaciones de texto y HTML autónomo. |
-| `src/style.css` y `public/` | Temas, adaptación a distintos anchos, ilustración y fuentes locales. |
+| `src/App.tsx` y `src/components/` | Navegación, vistas, presentación y acciones. |
+| `src/services/api.ts` | Cliente HTTP, eventos NDJSON y adaptación de datos. |
+| `src/services/notebook.ts` | Estado del cuaderno, operaciones y actualización de la biblioteca. |
+| `src/services/material.ts` y `src/services/export.ts` | Presentación de Markdown y copia y descarga local. |
+| `public/` | Ilustración, marca y fuentes incluidas. |
 
-La interfaz usa React y TypeScript. La generación expone un iterador asíncrono de materiales parciales y admite cancelación con `AbortSignal`. El procesamiento documental entrega cambios de estado mediante otro iterador. Una futura API local puede conservar estos contratos y sustituir los servicios simulados. La compilación usa esbuild directamente y la vista previa utiliza Vite. Esta decisión permite compilar en entornos de Windows que restringen la comunicación entre procesos auxiliares.
-
-## Pruebas y resultados
-
-```sh
-npm test
-```
-
-Las siete pruebas incluidas comprueban el reparto de tiempos, la referencia curricular ficticia, la cancelación, el reintento, los estados del PDF, la recuperación de datos al recargar y el contenido de la copia y la exportación. Las siete pasaron.
-
-También se verificaron los siguientes recorridos durante la implementación.
-
-- **Compilación y entrega local.** Pasaron la comprobación estricta de TypeScript y la compilación de producción. Se obtuvieron el HTML, JavaScript, CSS, ilustración, marca y las dos fuentes desde el servidor local. Se verificó también el servidor de desarrollo.
-- **Interacciones.** Se montaron los componentes de React en un DOM de prueba y se recorrieron los accesos rápidos, el contexto opcional, el envío y ajuste, la copia, el guardado, la descarga, el historial, las búsquedas, el renombrado, las confirmaciones, los estados de PDF y el modo oscuro. Se comprobó que una versión guardada sobrevive a la eliminación de la conversación.
-- **Funcionamiento sin Internet.** Se instalaron las dependencias desde una caché local. El paquete de producción renderizó las cinco vistas en un DOM de prueba con las APIs de red bloqueadas. El acceso HTTP a los archivos de la aplicación usó exclusivamente la interfaz de loopback.
-- **Revisión visual pendiente.** Se inspeccionó la ilustración. El navegador integrado estaba desconectado y el entorno impidió iniciar Chromium. Quedan pendientes la inspección de las pantallas renderizadas en navegador, la navegación completa por teclado, el cuadro de descarga nativo y la revisión con lector de pantalla.
-
-En el entorno restringido de verificación, npm tampoco pudo iniciar la validación auxiliar de esbuild durante la instalación. Con los paquetes y el binario de la plataforma disponibles en la caché, `npm ci --offline --ignore-scripts` permitió verificar una instalación limpia. En un equipo de desarrollo habitual utiliza `npm ci`.
-
-## Límites de esta versión
-
-Las respuestas usan plantillas y ejemplos. Los ajustes de tema, duración o tipo de actividad son simulados. Las referencias curriculares se identifican como ficticias. La biblioteca conserva el nombre, el tamaño y el estado del archivo seleccionado. El contenido del PDF permanece en el equipo y esta etapa no lo interpreta.
-
-El cuaderno utiliza `localStorage` del navegador y está pensado para trabajar en una pestaña. Al borrar los datos del sitio se pierde el cuaderno local. La aplicación avisa si el navegador impide guardar cambios. La descarga en HTML permite conservar materiales fuera de ese almacenamiento.
-
-Las fuentes Source Sans 3 y Source Serif 4 se distribuyen bajo SIL Open Font License 1.1. La licencia y los créditos se encuentran en `public/fonts/OFL.txt`.
-
+Las fuentes Source Sans 3 y Source Serif 4 se distribuyen bajo SIL Open Font License 1.1. Consulta `public/fonts/OFL.txt`.

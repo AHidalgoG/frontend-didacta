@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, FileText, FolderOpen, Laptop, Moon, Pencil, Plus, Search, Sun, Trash2 } from 'lucide-react'
 import { documentStates, type CurriculumDoc, type DocState, type Notebook, type Resource } from '../model'
 import { Empty, MaterialActions, Sheet, type Action } from './Shared'
+import type { Status } from '../services/api'
 
 function SearchBox({ value, change, label }: { value: string; change: (s: string) => void; label: string }) {
   return <label className="search">
@@ -10,7 +11,7 @@ function SearchBox({ value, change, label }: { value: string; change: (s: string
     </label>
 }
 const normalize = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-export function Library({ docs, add, remove }: { docs: CurriculumDoc[]; add: (files: File[]) => void; remove: (doc: CurriculumDoc) => void }) {
+export function Library({ docs, add, remove, uploading }: { docs: CurriculumDoc[]; add: (files: File[]) => void; remove: (doc: CurriculumDoc) => void; uploading: boolean }) {
   const [q, setQ] = useState(''), [status, setStatus] = useState<DocState | ''>('')
   const file = useRef<HTMLInputElement>(null)
   const filtered = docs.filter(d => normalize(d.name).includes(normalize(q)) && (!status || d.status === status))
@@ -20,7 +21,7 @@ export function Library({ docs, add, remove }: { docs: CurriculumDoc[]; add: (fi
         <h1>Biblioteca curricular</h1>
         <p>Reúne los documentos de referencia de tu cuaderno.</p>
         </div>
-      <button className="primary" onClick={() => file.current?.click()}><Plus />Incorporar PDF</button>
+      <button className="primary" disabled={uploading} onClick={() => file.current?.click()}><Plus />{uploading ? 'Enviando PDF…' : 'Incorporar PDF'}</button>
       <input
         className="sr"
         tabIndex={-1}
@@ -46,8 +47,8 @@ export function Library({ docs, add, remove }: { docs: CurriculumDoc[]; add: (fi
         <span className="tile-icon blue"><FileText /></span>
         <div className="item-text">
           <strong>{d.name}</strong>
-          <small>{d.sample ? 'Documento de demostración' : 'PDF local · Incorporación simulada'}</small>
-          {d.status === 'Error' && <small>El archivo está vacío. Incorpora un PDF con contenido.</small>}
+          <small>PDF local · {Math.max(1, Math.round(d.size / 1024)).toLocaleString('es-CL')} KB</small>
+          {d.error && <small>{d.error}</small>}
           </div>
         <span role="status" className={'state state-' + d.status}>{d.status}</span>
         <button className="icon" onClick={() => remove(d)} aria-label={'Eliminar ' + d.name}>
@@ -58,7 +59,7 @@ export function Library({ docs, add, remove }: { docs: CurriculumDoc[]; add: (fi
     {!filtered.length && <Empty title={docs.length ? 'Sin coincidencias' : 'Tu biblioteca está vacía'}>
       {docs.length ? 'Cambia la búsqueda o el filtro de estado.' : 'Selecciona «Incorporar PDF» para añadir el primer documento.'}
       </Empty>}
-    <p className="foot-note">La incorporación es simulada. En este equipo se guardan el nombre y el estado de cada documento.</p>
+    <p className="foot-note">Los PDF con texto se indexan en este equipo. Tras quedar disponibles, Didacta puede citarlos en sus respuestas.</p>
     </>
 }
 export function Resources({ items, selected, open, ask, rename, remove, notify }: { items: Resource[]; selected?: Resource; open: (id?: string) => void; ask: (a: Action) => void; rename: (id: string, s: string) => void; remove: (id: string) => void; notify: (s: string) => void }) {
@@ -109,7 +110,7 @@ export function Resources({ items, selected, open, ask, rename, remove, notify }
         </Empty>}
     </>
 }
-export function Settings({ theme, change }: { theme: Notebook['theme']; change: (t: Notebook['theme']) => void }) {
+export function Settings({ theme, change, status }: { theme: Notebook['theme']; change: (t: Notebook['theme']) => void; status?: Status }) {
   return <>
     <header className="page-heading">
       <div><h1>Configuración</h1><p>Adapta el cuaderno a tu forma de trabajar.</p></div>
@@ -128,10 +129,18 @@ export function Settings({ theme, change }: { theme: Notebook['theme']; change: 
         </fieldset>
       </section>
     <section className="settings-panel">
-      <div className="section-title"><Laptop /><h2>Demostración local</h2></div>
-      <p>Didacta simula las respuestas y las referencias curriculares con ejemplos. La generación con inteligencia artificial y la búsqueda en los PDF corresponden a una etapa posterior.</p>
+      <div className="section-title"><Laptop /><h2>Servicios locales</h2></div>
+      {status ? <>
+        <p>{status.ollama.disponible
+          ? (status.ollama.modelo_activo_instalado ?? status.ollama.base_instalado) ? 'Modelo de generación disponible.' : 'El modelo configurado falta en Ollama.'
+          : status.ollama.error?.mensaje || 'Ollama no está disponible.'}</p>
+        <p>{!status.rag.habilitado ? 'Consulta curricular desactivada.' :
+          status.rag.embeddings_preparados && status.rag.indice_en_memoria
+            ? `Biblioteca disponible con ${status.rag.disponibles} PDF indexados.`
+            : status.rag.error_embeddings || status.rag.error_indice || 'La búsqueda curricular no está disponible.'}</p>
+      </> : <p>Estado de los servicios locales sin confirmar.</p>}
       <div className="section-title"><FolderOpen /><h3>Datos de este equipo</h3></div>
-      <p>Las conversaciones, los recursos, las preferencias y la lista de documentos se guardan en este navegador. Puedes descargar tus materiales para conservar una copia independiente.</p>
+      <p>Las conversaciones, los recursos, las preferencias y los PDF se guardan en el servidor local. Puedes descargar tus materiales para conservar una copia independiente.</p>
       </section>
     </>
 }
